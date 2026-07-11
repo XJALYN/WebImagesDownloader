@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>网页图片采集器</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <svg class="brand-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2"/>
+            <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+            <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <h1 class="title">图片采集器</h1>
+        </div>
+        <button type="button" id="btn-rescan" class="btn btn-secondary btn-sm" title="重新扫描">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M1 4v6h6M23 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          重新扫描
+        </button>
+      </div>
+      <p class="page-info" id="page-info">正在扫描当前页面…</p>
+    </header>
+
+    <section class="toolbar">
+      <div class="search-row">
+        <input type="search" id="search-input" class="input" placeholder="搜索 URL 或 alt 文本…" autocomplete="off">
+      </div>
+      <div class="filters">
+        <div class="filter-group">
+          <label class="filter-label" for="min-width">最小宽</label>
+          <input type="number" id="min-width" class="input input-sm" min="0" value="0" placeholder="0">
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="min-height">最小高</label>
+          <input type="number" id="min-height" class="input input-sm" min="0" value="0" placeholder="0">
+        </div>
+        <div class="filter-group filter-group-wide">
+          <label class="filter-label" for="domain-filter">来源</label>
+          <select id="domain-filter" class="input input-sm">
+            <option value="all">全部</option>
+            <option value="same">同源</option>
+            <option value="external">跨域</option>
+          </select>
+        </div>
+      </div>
+      <div class="format-filters" id="format-filters">
+        <label class="badge badge-toggle"><input type="checkbox" value="png" checked> PNG</label>
+        <label class="badge badge-toggle"><input type="checkbox" value="jpg" checked> JPG</label>
+        <label class="badge badge-toggle"><input type="checkbox" value="webp" checked> WebP</label>
+        <label class="badge badge-toggle"><input type="checkbox" value="gif" checked> GIF</label>
+        <label class="badge badge-toggle"><input type="checkbox" value="svg" checked> SVG</label>
+        <label class="badge badge-toggle"><input type="checkbox" value="unknown" checked> 其他</label>
+      </div>
+    </section>
+
+    <section class="stats-bar">
+      <span class="stat" id="stat-total">共 0 张</span>
+      <span class="stat-divider">·</span>
+      <span class="stat" id="stat-filtered">显示 0 张</span>
+      <span class="stat-divider">·</span>
+      <span class="stat" id="stat-selected">已选 0 张</span>
+    </section>
+
+    <section class="selection-bar">
+      <button type="button" id="btn-select-all" class="btn btn-ghost btn-sm">全选</button>
+      <button type="button" id="btn-deselect" class="btn btn-ghost btn-sm">取消选择</button>
+      <select id="sort-by" class="input input-sm sort-select">
+        <option value="size-desc">尺寸 ↓</option>
+        <option value="size-asc">尺寸 ↑</option>
+        <option value="url-asc">URL A-Z</option>
+      </select>
+    </section>
+
+    <main class="image-list" id="image-list" role="list">
+      <div class="loading" id="loading-state">
+        <div class="spinner"></div>
+        <p>正在扫描页面图片…</p>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <button type="button" id="btn-download" class="btn btn-primary btn-sm" disabled>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        下载选中
+      </button>
+      <button type="button" id="btn-copy" class="btn btn-secondary btn-sm" disabled>复制 URL</button>
+      <div class="export-group">
+        <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm" disabled>JSON</button>
+        <button type="button" id="btn-export-csv" class="btn btn-secondary btn-sm" disabled>CSV</button>
+      </div>
+    </footer>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
