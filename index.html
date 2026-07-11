@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="网页图片采集器 — Chrome 扩展，自动扫描当前网页图片，支持筛选、批量下载与导出。">
+  <title>网页图片采集器 · WebImagesDownloader</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --black: #000;
+      --white: #fff;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-800: #1f2937;
+      --radius: 8px;
+      --radius-lg: 12px;
+      --shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+      --shadow-md: 0 8px 30px rgb(0 0 0 / 0.08);
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+      --max: 1080px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--black);
+      background: var(--white);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    a:hover { opacity: 0.85; }
+
+    .container {
+      width: min(100% - 2rem, var(--max));
+      margin-inline: auto;
+    }
+
+    /* Nav */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgb(255 255 255 / 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+      gap: 1rem;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo svg { flex-shrink: 0; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.875rem;
+      color: var(--gray-600);
+    }
+
+    .nav-links a:hover { color: var(--black); opacity: 1; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: var(--radius);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--black);
+      color: var(--white);
+      border-color: var(--black);
+    }
+
+    .btn-primary:hover { background: var(--gray-800); opacity: 1; }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--black);
+      border-color: var(--gray-300);
+    }
+
+    .btn-secondary:hover { background: var(--gray-50); opacity: 1; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--gray-600);
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover { color: var(--black); background: var(--gray-100); opacity: 1; }
+
+    /* Hero */
+    .hero {
+      padding: 4.5rem 0 3.5rem;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--gray-600);
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 999px;
+      margin-bottom: 1.25rem;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--black);
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin-bottom: 1rem;
+    }
+
+    .hero-sub {
+      font-size: clamp(1rem, 2.5vw, 1.125rem);
+      color: var(--gray-500);
+      max-width: 36rem;
+      margin: 0 auto 2rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+      margin-bottom: 3rem;
+    }
+
+    .hero-preview {
+      position: relative;
+      max-width: 720px;
+      margin: 0 auto;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      background: var(--gray-50);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.65rem 0.85rem;
+      background: var(--white);
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .preview-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gray-300);
+    }
+
+    .preview-body {
+      padding: 1.25rem;
+      text-align: left;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.75rem;
+    }
+
+    .preview-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .preview-stats {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--gray-500);
+      margin-bottom: 0.75rem;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.65rem;
+    }
+
+    .preview-card {
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      background: var(--white);
+      overflow: hidden;
+    }
+
+    .preview-thumb {
+      aspect-ratio: 4/3;
+      background: linear-gradient(135deg, var(--gray-100), var(--gray-200));
+    }
+
+    .preview-meta {
+      padding: 0.45rem 0.5rem;
+      font-size: 0.65rem;
+      color: var(--gray-500);
+      line-height: 1.4;
+    }
+
+    /* Sections */
+    section { padding: 4rem 0; }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-400);
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-desc {
+      color: var(--gray-500);
+      max-width: 36rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .feature-card {
+      padding: 1.25rem;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      background: var(--white);
+      transition: box-shadow 0.2s;
+    }
+
+    .feature-card:hover { box-shadow: var(--shadow-md); }
+
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      margin-bottom: 0.85rem;
+      color: var(--black);
+    }
+
+    .feature-card h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.35rem;
+    }
+
+    .feature-card p {
+      font-size: 0.875rem;
+      color: var(--gray-500);
+      line-height: 1.55;
+    }
+
+    /* Install steps */
+    .steps {
+      display: grid;
+      gap: 1rem;
+      counter-reset: step;
+    }
+
+    .step {
+      display: flex;
+      gap: 1rem;
+      padding: 1.25rem;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      background: var(--gray-50);
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 2rem;
+      height: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.875rem;
+      font-weight: 600;
+      background: var(--black);
+      color: var(--white);
+      border-radius: var(--radius);
+    }
+
+    .step h3 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .step p {
+      font-size: 0.875rem;
+      color: var(--gray-500);
+    }
+
+    .step code {
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.8rem;
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+    }
+
+    .code-block {
+      margin-top: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: var(--black);
+      color: var(--gray-300);
+      border-radius: var(--radius);
+      font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .code-block .cmd { color: var(--white); }
+
+    /* Tech */
+    .tech-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .tech-tag {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border: 1px solid var(--gray-200);
+      border-radius: 999px;
+      background: var(--white);
+      color: var(--gray-600);
+    }
+
+    /* CTA */
+    .cta {
+      padding: 3rem;
+      text-align: center;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      background: var(--gray-50);
+    }
+
+    .cta h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    .cta p {
+      color: var(--gray-500);
+      margin-bottom: 1.5rem;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      justify-content: center;
+    }
+
+    /* Footer */
+    footer {
+      padding: 2rem 0;
+      border-top: 1px solid var(--gray-200);
+      font-size: 0.8rem;
+      color: var(--gray-500);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .footer-links a:hover { color: var(--black); opacity: 1; }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hero { padding-top: 3rem; }
+      .preview-grid { grid-template-columns: repeat(2, 1fr); }
+      .cta { padding: 2rem 1.25rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="container nav-inner">
+      <a href="#" class="logo" aria-label="网页图片采集器首页">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/>
+          <path d="M21 15l-5-5L5 21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        网页图片采集器
+      </a>
+      <div class="nav-links">
+        <a href="#features">功能</a>
+        <a href="#install">安装</a>
+        <a href="#tech">技术</a>
+        <a href="https://github.com/XJALYN/WebImagesDownloader/blob/main/README.md">文档</a>
+      </div>
+      <a class="btn btn-primary" href="https://github.com/XJALYN/WebImagesDownloader">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="container">
+      <div class="badge"><span class="badge-dot"></span> Chrome Extension · Manifest V3</div>
+      <h1>一键采集网页上的<br>全部图片资源</h1>
+      <p class="hero-sub">
+        自动扫描当前页面的 img、CSS 背景图、懒加载与 srcset 图片，支持筛选、多选、批量下载，以及 JSON / CSV 导出。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#install">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          安装扩展
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/XJALYN/WebImagesDownloader">查看源码</a>
+      </div>
+
+      <div class="hero-preview" aria-hidden="true">
+        <div class="preview-bar">
+          <span class="preview-dot"></span>
+          <span class="preview-dot"></span>
+          <span class="preview-dot"></span>
+        </div>
+        <div class="preview-body">
+          <div class="preview-header">
+            <span class="preview-title">图片采集器</span>
+            <span style="font-size:0.7rem;color:var(--gray-400)">重新扫描</span>
+          </div>
+          <div class="preview-stats">
+            <span>共 47 张</span>
+            <span>·</span>
+            <span>显示 12 张</span>
+            <span>·</span>
+            <span>已选 3 张</span>
+          </div>
+          <div class="preview-grid">
+            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">1920 × 1080 · JPG</div></div>
+            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">800 × 600 · PNG</div></div>
+            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">640 × 480 · WebP</div></div>
+            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">1200 × 800 · JPG</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="features">
+    <div class="container">
+      <p class="section-label">Features</p>
+      <h2 class="section-title">开发者友好的图片采集工具</h2>
+      <p class="section-desc">从普通 img 标签到 CSS 背景图、懒加载属性与 favicon，全面覆盖网页图片来源，并提供精细筛选与批量操作。</p>
+
+      <div class="features-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+              <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>全面扫描</h3>
+          <p>识别 img、picture、CSS background-image、懒加载属性、srcset 最高分辨率、视频 poster 与 favicon。</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M4 6h16M4 12h10M4 18h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>灵活筛选</h3>
+          <p>按尺寸、格式、同源/跨域、关键词过滤，支持按尺寸或 URL 排序，筛选偏好自动保存。</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3>批量下载</h3>
+          <p>多选图片一键下载，自动按页面标题分文件夹命名，跨域图片同样支持下载。</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2"/>
+              <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke="currentColor" stroke-width="2"/>
+            </svg>
+          </div>
+          <h3>复制与导出</h3>
+          <p>复制选中图片 URL，或导出当前筛选结果为 JSON / CSV，方便后续处理。</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M1 4v6h6M23 20v-6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3>重新扫描</h3>
+          <p>滚动加载更多图片后，一键重新扫描刷新列表，扩展图标实时显示图片数量角标。</p>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2"/>
+              <path d="M3 9h18M9 21V9" stroke="currentColor" stroke-width="2"/>
+            </svg>
+          </div>
+          <h3>Vercel 风格界面</h3>
+          <p>黑白灰极简设计，Geist / Inter 字体，精确边框与适度圆角，专业开发者工具体验。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" style="background:var(--gray-50);border-block:1px solid var(--gray-200)">
+    <div class="container">
+      <p class="section-label">Install</p>
+      <h2 class="section-title">从源码安装</h2>
+      <p class="section-desc">目前支持通过 Chrome 开发者模式加载已解压的扩展程序。Chrome Web Store 版本即将推出。</p>
+
+      <div class="steps">
+        <div class="step">
+          <span class="step-num">1</span>
+          <div>
+            <h3>克隆仓库</h3>
+            <p>将项目下载到本地。</p>
+            <div class="code-block"><span class="cmd">git clone https://github.com/XJALYN/WebImagesDownloader.git</span><br>cd WebImagesDownloader</div>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">2</span>
+          <div>
+            <h3>打开扩展管理页</h3>
+            <p>在 Chrome 地址栏输入 <code>chrome://extensions/</code>，开启右上角 <strong>开发者模式</strong>。</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">3</span>
+          <div>
+            <h3>加载扩展</h3>
+            <p>点击 <strong>加载已解压的扩展程序</strong>，选择包含 <code>manifest.json</code> 的项目根目录。</p>
+          </div>
+        </div>
+        <div class="step">
+          <span class="step-num">4</span>
+          <div>
+            <h3>开始使用</h3>
+            <p>打开任意网页，点击工具栏中的扩展图标，即可自动扫描并管理页面图片。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tech">
+    <div class="container">
+      <p class="section-label">Tech Stack</p>
+      <h2 class="section-title">技术栈</h2>
+      <p class="section-desc">基于 Chrome Extension Manifest V3 构建，无第三方框架依赖，轻量高效。</p>
+      <div class="tech-tags">
+        <span class="tech-tag">Manifest V3</span>
+        <span class="tech-tag">Service Worker</span>
+        <span class="tech-tag">Content Script</span>
+        <span class="tech-tag">chrome.downloads</span>
+        <span class="tech-tag">chrome.storage</span>
+        <span class="tech-tag">Vanilla JS</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="container">
+      <div class="cta">
+        <h2>准备好采集图片了吗？</h2>
+        <p>开源免费，MIT 许可证。欢迎 Star、Issue 与 Pull Request。</p>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="https://github.com/XJALYN/WebImagesDownloader">GitHub 仓库</a>
+          <a class="btn btn-secondary" href="https://github.com/XJALYN/WebImagesDownloader/blob/main/README.md">阅读文档</a>
+          <a class="btn btn-ghost" href="https://github.com/XJALYN/WebImagesDownloader/issues">反馈问题</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 <a href="https://github.com/XJALYN">XJALYN</a> · 网页图片采集器 v1.0.0</span>
+      <div class="footer-links">
+        <a href="https://xjalyn.github.io/WebImagesDownloader/">主页</a>
+        <a href="https://github.com/XJALYN/WebImagesDownloader">仓库</a>
+        <a href="https://github.com/XJALYN/WebImagesDownloader/blob/main/README.md">README</a>
+        <a href="https://github.com/XJALYN/WebImagesDownloader/blob/main/LICENSE">License</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
