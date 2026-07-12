@@ -248,6 +248,14 @@
     .preview-thumb {
       aspect-ratio: 4/3;
       background: linear-gradient(135deg, var(--gray-100), var(--gray-200));
+      overflow: hidden;
+    }
+
+    .preview-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .preview-meta {
@@ -526,10 +534,10 @@
             <span>已选 3 张</span>
           </div>
           <div class="preview-grid">
-            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">1920 × 1080 · JPG</div></div>
-            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">800 × 600 · PNG</div></div>
-            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">640 × 480 · WebP</div></div>
-            <div class="preview-card"><div class="preview-thumb"></div><div class="preview-meta">1200 × 800 · JPG</div></div>
+            <div class="preview-card"><div class="preview-thumb"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=400&h=300&q=80" alt="" loading="lazy" width="400" height="300"></div><div class="preview-meta">1920 × 1080 · JPG</div></div>
+            <div class="preview-card"><div class="preview-thumb"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&h=300&q=80" alt="" loading="lazy" width="400" height="300"></div><div class="preview-meta">800 × 600 · PNG</div></div>
+            <div class="preview-card"><div class="preview-thumb"><img src="https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=400&h=300&q=80" alt="" loading="lazy" width="400" height="300"></div><div class="preview-meta">640 × 480 · WebP</div></div>
+            <div class="preview-card"><div class="preview-thumb"><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=400&h=300&q=80" alt="" loading="lazy" width="400" height="300"></div><div class="preview-meta">1200 × 800 · JPG</div></div>
           </div>
         </div>
       </div>
